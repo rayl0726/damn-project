@@ -1,0 +1,158 @@
+# Harness CI/CD 流水线定义
+
+pipeline:
+  name: practice-pipeline
+  identifier: practice_pipeline
+  description: Practice 项目 CI/CD 流水线
+  tags: {}
+
+  # ---------- 阶段定义 ----------
+  stages:
+    # 阶段 1: 代码检查
+    - stage:
+        name: 代码检查
+        identifier: code_check
+        type: CI
+        spec:
+          execution:
+            steps:
+              - step:
+                  name: 代码编译
+                  identifier: compile
+                  type: Run
+                  spec:
+                    connectorRef: account.docker
+                    image: maven:3.9-eclipse-temurin-8
+                    command: |
+                      ./mvnw clean compile -B -q
+
+              - step:
+                  name: 代码风格检查
+                  identifier: lint
+                  type: Run
+                  spec:
+                    connectorRef: account.docker
+                    image: maven:3.9-eclipse-temurin-8
+                    command: |
+                      ./mvnw spotless:check -B || true
+
+    # 阶段 2: 测试
+    - stage:
+        name: 单元测试与集成测试
+        identifier: test
+        type: CI
+        spec:
+          execution:
+            steps:
+              - step:
+                  name: 运行测试
+                  identifier: run_tests
+                  type: Run
+                  spec:
+                    connectorRef: account.docker
+                    image: maven:3.9-eclipse-temurin-8
+                    command: |
+                      ./mvnw test -B
+                    reports:
+                      type: JUnit
+                      spec:
+                        paths:
+                          - "**/target/surefire-reports/*.xml"
+
+    # 阶段 3: 构建打包
+    - stage:
+        name: 构建打包
+        identifier: package
+        type: CI
+        spec:
+          execution:
+            steps:
+              - step:
+                  name: Maven 打包
+                  identifier: maven_package
+                  type: Run
+                  spec:
+                    connectorRef: account.docker
+                    image: maven:3.9-eclipse-temurin-8
+                    command: |
+                      ./mvnw clean package -B -DskipTests
+
+              - step:
+                  name: 上传制品
+                  identifier: upload_artifact
+                  type: UploadArtifact
+                  spec:
+                    sourcePaths:
+                      - login-module/target/*.jar
+
+    # 阶段 4: 部署（按需启用）
+    # - stage:
+    #     name: 部署
+    #     identifier: deploy
+    #     type: CD
+    #     spec:
+    #       service:
+    #         serviceRef: login_service
+    #         environmentRef: production
+    #       execution:
+    #         steps:
+    #           - step:
+    #               name: 部署到服务器
+    #               identifier: deploy_to_server
+    #               type: ShellScript
+    #               spec:
+    #                 shell: Bash
+    #                 onDelegate: true
+    #                 source:
+    #                   type: Inline
+    #                   spec:
+    #                     script: |
+    #                       scp login-module/target/*.jar user@server:/app/
+    #                       ssh user@server 'systemctl restart practice'
+
+  # ---------- 触发器 ----------
+  triggers:
+    - name: push_trigger
+      identifier: push_trigger
+      type: Webhook
+      spec:
+        type: GitHub
+        spec:
+          type: Push
+          spec:
+            connectorRef: account.github
+            autoAbortPreviousExecutions: false
+            payloadConditions:
+              - key: targetBranch
+                operation: Equals
+                value: main
+
+    - name: pr_trigger
+      identifier: pr_trigger
+      type: Webhook
+      spec:
+        type: GitHub
+        spec:
+          type: PullRequest
+          spec:
+            connectorRef: account.github
+            autoAbortPreviousExecutions: false
+            actions:
+              - Open
+              - Reopen
+              - Synchronize
+
+    - name: tag_trigger
+      identifier: tag_trigger
+      type: Webhook
+      spec:
+        type: GitHub
+        spec:
+          type: Push
+          spec:
+            connectorRef: account.github
+            autoAbortPreviousExecutions: false
+            payloadConditions:
+              - key: tag
+                operation: Regex
+                value: "^v.*"
