@@ -8,8 +8,8 @@
 
 | 维度 | 选型 |
 |------|------|
-| 语言 | Java 8 |
-| 框架 | Spring Boot 2.7.18 |
+| 语言 | Java 17 |
+| 框架 | Spring Boot 3.2.12 |
 | 构建 | Maven 3.9+ (wrapper: `./mvnw`) |
 | 数据库 | MySQL 8.0 (生产) / H2 (测试) |
 | 数据访问 | Spring JDBC (JdbcTemplate) |
@@ -46,7 +46,7 @@ meet.login.util         - PasswordUtil / UserIdUtil
 
 - 统一响应体: `ApiResponse<T> { code, message, data }`
 - 成功: `code=0`, 失败: `code=1`
-- 请求校验: `javax.validation` 注解 + `@Valid`
+- 请求校验: `jakarta.validation` 注解 + `@Valid`
 - 异常处理: Controller 层 `try-catch IllegalArgumentException` 返回业务错误
 
 ## 依赖注入
