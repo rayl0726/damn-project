@@ -44,6 +44,11 @@
 - [x] 3.2.4 实现向量存储适配器（`MilvusVectorStore`）
 - [x] 3.2.5 集成 Embedding API（智谱 API，维度 2048）
 - [x] 3.2.6 实现相似度阈值过滤（默认 < 0.7 的结果丢弃）
+- [x] 3.2.7 实现记忆摘要/压缩（阈值 15 条触发，异步压缩最早 5 条到 Milvus）
+- [x] 3.2.8 实现跨 session 长期记忆（摘要存为 global，检索同时查 session + global）
+- [x] 3.2.9 实现 Redis 故障降级（本地 ConcurrentHashMap 缓存，异常自动切换）
+- [x] 3.2.10 实现记忆去重（Milvus 插入前检查相似度 ≥ 0.95 则跳过）
+- [x] 3.2.11 实现用户反馈标记（Redis Set 存储 down，检索时过滤，前端 👍/👎）
 
 #### 3.3 记忆注入与 API 改造
 - [x] 3.3.1 创建 `MemoryChatService` 组合短期 + 长期记忆
@@ -54,52 +59,57 @@
 - [x] 3.3.6 本地验证：跨 session 记忆隔离正常
 
 ### M4: Prompt 管理
-- [ ] 4.1 创建 `PromptTemplate` 类（支持 `{变量}` 替换）
-- [ ] 4.2 创建 `AgentRole` 枚举/配置（定义系统提示词，如 `default`, `coder`, `analyst`）
-- [ ] 4.3 `AgentController.chat()` 新增可选 `role` 字段
-- [ ] 4.4 在 `ChatProvider.chat()` 中根据 `role` 拼接 system prompt
-- [ ] 4.5 本地验证：不同 role 的回复风格不同
+- [x] 4.1 创建 `PromptTemplate` 类（支持 `{变量}` 替换），`MemoryChatService` 接入替换硬编码 system prompt
+- [x] 4.2 创建 `AgentRoleConfig` 配置类，从 `application.yml` 加载角色 system prompt（default/coder/translator）
+- [x] 4.3 `AgentController.chat()` 和 `stream()` 新增 `role` 字段，透传到 `MemoryChatService`
+- [x] 4.4 `MemoryChatService.buildMessages()` 根据 `role` 注入对应 system prompt，与长期记忆共存
+- [x] 4.5 前端增加角色切换下拉框，session-info 显示当前角色，本地验证不同 role 回复风格不同
+- [x] 4.6 `MemoryChatService.buildMessages()` 增加 DEBUG 日志，记录 prompt 组装详情
 
 ---
 
 ## Phase 3: 工具与知识
 
 ### M5: 工具调用 (Tool Calling)
-- [ ] 5.1 创建 `@Tool` 注解（`description` 属性）
-- [ ] 5.2 创建 `ToolRegistry` 类（扫描并注册所有 `@Tool` 方法）
-- [ ] 5.3 实现示例工具：`WeatherTool.getWeather(String city)`
-- [ ] 5.4 实现示例工具：`CalculatorTool.calculate(String expression)`
-- [ ] 5.5 在 `ChatProvider` 中集成 `ToolCallingAdvisor`
-- [ ] 5.6 `AgentController` 新增 `POST /agent/tool/test` 接口（手动触发工具）
-- [ ] 5.7 本地验证：AI 能自动调用天气/计算器工具并返回结果
+- [x] 5.1 创建 `FunctionToolCallback` bean：`WeatherTool`（`getWeather`：查询城市天气，Mock 数据）
+- [x] 5.2 创建 `FunctionToolCallback` bean：`CalculatorTool`（`calculate`：四则运算）
+- [x] 5.3 创建 `ToolRegistry`（收集 Spring 容器中所有 `ToolCallback`，提供查询接口）
+- [x] 5.4 `ChatProvider` 接口新增 `chat(..., List<ToolCallback>)` 和 `stream(..., List<ToolCallback>)`，智谱/千问实现
+- [x] 5.5 `MemoryChatService.chat()` 和 `stream()` 集成工具调用（有工具时自动传入）
+- [ ] 5.6 `AgentController` 新增 `POST /agent/tool/test` 接口（手动触发工具）—— demo 暂不需要
+- [x] 5.7 本地验证：AI 能自动调用天气/计算器工具并返回结果
+- [x] 5.8 角色-工具绑定：`AgentRoleConfig.RoleDefinition` 增加 `tools` 字段，`application.yml` 按角色配置可用工具
+- [x] 5.9 `ToolRegistry.getToolsByNames()` 按名称过滤工具，`MemoryChatService` 按当前角色传入工具子集
 
-### M6: RAG (检索增强生成)
-- [ ] 6.1 引入向量数据库依赖（Chroma Java Client 或 `spring-ai-chroma-store`）
-- [ ] 6.2 引入文档解析依赖（Apache Tika）
-- [ ] 6.3 创建 `DocumentService` 类（上传、解析、切分文档）
-- [ ] 6.4 创建 `VectorStoreService` 类（文档 Embedding + 存储到向量库）
-- [ ] 6.5 创建 `RagEngine` 类（接收 query → Embedding → 检索 top-K → 注入 prompt）
-- [ ] 6.6 `AgentController` 新增 `POST /agent/rag/upload`（文档上传）
-- [ ] 6.7 `AgentController.chat()` 新增可选 `useRag` 字段
-- [ ] 6.8 本地验证：上传文档后，相关问题能引用文档内容回答
+### M6: RAG（检索增强生成）
+- [x] 6.1 创建 `DocumentService`：重叠滑动窗口切分（chunkSize=512，overlap=100），按段落→句子→固定长度三级策略
+- [x] 6.2 创建 `RagVectorStore`：RAG 专用 Milvus collection（`agent_rag`），与记忆 collection 物理隔离
+- [x] 6.3 创建 `RagEngine`：检索 Top-K 文档块，按模板组装成参考资料文本
+- [x] 6.4 `MemoryChatService.buildMessages()` 集成 RAG：检索 → 注入 system message → 参与 token 预算
+- [x] 6.5 `AgentController` 新增 `POST /agent/rag/upload` 文档上传接口
+- [x] 6.6 前端 sidebar 增加知识库上传区域（textarea + 上传按钮 + 状态提示）
+- [x] 6.7 本地验证：上传文档后，相关问题引用文档内容回答
+- [ ] 6.8 PDF/Word 多格式解析（二期：引入 Apache Tika）
 
 ---
 
 ## Phase 4: 高级能力
 
 ### M7: 结构化输出 (Structured Output)
-- [ ] 7.1 创建示例 POJO（如 `MovieRecommendation`）
-- [ ] 7.2 `AgentController` 新增 `POST /agent/structured` 接口（指定输出类名）
-- [ ] 7.3 使用 Spring AI `.call().entity(Pojo.class)` 实现
-- [ ] 7.4 本地验证：AI 返回严格符合 JSON Schema 的结构化数据
+- [x] 7.1 创建示例 POJO：`MovieRecommendation`（title, year, director, reason）
+- [x] 7.2 创建 `StructuredOutputService`：Prompt Engineering 约束 JSON 格式 + Jackson 反序列化（兼容智谱/千问）
+- [x] 7.3 `AgentController` 新增 `POST /agent/structured/movies` 接口
+- [x] 7.4 前端 sidebar 增加结构化输出区域：输入查询 → 卡片渲染电影推荐结果
+- [x] 7.5 本地验证：AI 返回严格符合 JSON 格式的结构化数据，前端正确渲染卡片
 
 ### M8: 规划与推理 (Planning / ReAct)
-- [ ] 8.1 创建 `ReActPlanner` 类（管理 Observation → Thought → Action 循环）
-- [ ] 8.2 定义 `PlanStep` 实体（stepId, description, status, result）
-- [ ] 8.3 创建 `TaskPlanner` 类（将复杂任务拆分为子任务列表）
-- [ ] 8.4 `AgentController` 新增 `POST /agent/plan` 接口（输入任务，返回执行计划）
-- [ ] 8.5 实现迭代上限（默认 maxIterations=10，防死循环）
-- [ ] 8.6 本地验证：复杂任务（如"查天气并计算穿衣指数"）能被拆解为多步执行
+- [x] 8.1 创建 `ReActStep`：记录单步 Thought/Action/Observation/FinalAnswer
+- [x] 8.2 创建 `ReActResult`：包含最终答案和完整推理步骤列表
+- [x] 8.3 创建 `ReActPlanner`：手动实现 ReAct 循环，Prompt Engineering 驱动 LLM 按格式输出
+- [x] 8.4 `AgentController` 新增 `POST /agent/react` 接口，按角色绑定工具执行 ReAct
+- [x] 8.5 实现迭代上限 `MAX_ITERATIONS = 10`，防止死循环
+- [x] 8.6 前端 sidebar 增加「🔄 ReAct 推理」区域：展示每一步 Thought/Action/Observation 和 Final Answer
+- [x] 8.7 本地验证：多步推理场景（如"查两城市天气并比较"）能被拆解为多步执行
 
 ---
 

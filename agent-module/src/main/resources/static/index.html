@@ -110,7 +110,7 @@
         }
         .header h1 { font-size: 18px; color: #333; }
         .header-actions { display: flex; gap: 12px; align-items: center; }
-        .provider-select {
+        .provider-select, .role-select {
             padding: 6px 12px;
             border: 1px solid #ddd;
             border-radius: 6px;
@@ -170,6 +170,43 @@
             color: #333;
             border-bottom-left-radius: 4px;
         }
+        .bubble-wrapper {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .feedback-btns {
+            display: flex;
+            gap: 8px;
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+        .message.ai:hover .feedback-btns {
+            opacity: 1;
+        }
+        .fb-btn {
+            background: transparent;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            padding: 2px 8px;
+            font-size: 12px;
+            cursor: pointer;
+            color: #999;
+        }
+        .fb-btn:hover {
+            border-color: #4a90d9;
+            color: #4a90d9;
+        }
+        .fb-btn.active-up {
+            border-color: #10a37f;
+            color: #10a37f;
+            background: #e8f5e9;
+        }
+        .fb-btn.active-down {
+            border-color: #e53935;
+            color: #e53935;
+            background: #ffebee;
+        }
         .input-area {
             padding: 16px 20px;
             border-top: 1px solid #eee;
@@ -225,7 +262,232 @@
             font-size: 13px;
             padding: 40px 16px;
         }
+        .rag-section {
+            padding: 12px;
+            border-top: 1px solid #e5e5e5;
+            background: #fff;
+        }
+        .rag-section h3 {
+            font-size: 13px;
+            color: #666;
+            margin-bottom: 8px;
+        }
+        .rag-section textarea {
+            width: 100%;
+            height: 80px;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 12px;
+            resize: none;
+            outline: none;
+            font-family: inherit;
+        }
+        .rag-section textarea:focus { border-color: #4a90d9; }
+        .rag-section button {
+            width: 100%;
+            margin-top: 8px;
+            padding: 8px;
+            background: #10a37f;
+            color: #fff;
+            border: none;
+            border-radius: 6px;
+            font-size: 12px;
+            cursor: pointer;
+        }
+        .rag-section button:hover { background: #0d8a6a; }
+        .rag-section button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        .rag-status {
+            font-size: 11px;
+            color: #999;
+            margin-top: 4px;
+            text-align: center;
+        }
+        /* 结构化输出样式 */
+        .structured-section {
+            padding: 12px;
+            border-top: 1px solid #e5e5e5;
+            background: #fff;
+        }
+        .structured-section h3 {
+            font-size: 13px;
+            color: #666;
+            margin-bottom: 8px;
+        }
+        .structured-section input {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 12px;
+            outline: none;
+            font-family: inherit;
+        }
+        .structured-section input:focus { border-color: #4a90d9; }
+        .structured-section button {
+            width: 100%;
+            margin-top: 8px;
+            padding: 8px;
+            background: #6b5ce7;
+            color: #fff;
+            border: none;
+            border-radius: 6px;
+            font-size: 12px;
+            cursor: pointer;
+        }
+        .structured-section button:hover { background: #5a4bd6; }
+        .structured-section button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        .structured-result {
+            margin-top: 8px;
+            background: #f8f9fa;
+            border-radius: 6px;
+            padding: 8px;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        .structured-result .movie-card {
+            background: #fff;
+            border: 1px solid #e5e5e5;
+            border-radius: 6px;
+            padding: 8px;
+            margin-bottom: 6px;
+        }
+        .structured-result .movie-title {
+            font-weight: bold;
+            color: #333;
+            font-size: 13px;
+        }
+        .structured-result .movie-meta {
+            font-size: 11px;
+            color: #666;
+            margin-top: 2px;
+        }
+        .structured-result .movie-reason {
+            font-size: 11px;
+            color: #555;
+            margin-top: 4px;
+        }
+        /* ReAct 演示样式 */
+        .react-section {
+            padding: 12px;
+            border-top: 1px solid #e5e5e5;
+            background: #fff;
+        }
+        .react-section h3 {
+            font-size: 13px;
+            color: #666;
+            margin-bottom: 8px;
+        }
+        .react-section input {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 12px;
+            outline: none;
+            font-family: inherit;
+        }
+        .react-section input:focus { border-color: #4a90d9; }
+        .react-section button {
+            width: 100%;
+            margin-top: 8px;
+            padding: 8px;
+            background: #e67e22;
+            color: #fff;
+            border: none;
+            border-radius: 6px;
+            font-size: 12px;
+            cursor: pointer;
+        }
+        .react-section button:hover { background: #d35400; }
+        .react-section button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        .react-result {
+            margin-top: 8px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        .react-step {
+            background: #f8f9fa;
+            border-radius: 6px;
+            padding: 8px;
+            margin-bottom: 6px;
+            border-left: 3px solid #e67e22;
+        }
+        .react-step-header {
+            font-weight: bold;
+            font-size: 12px;
+            color: #e67e22;
+            margin-bottom: 4px;
+        }
+        .react-step-label {
+            font-size: 10px;
+            color: #888;
+            text-transform: uppercase;
+            margin-top: 4px;
+        }
+        .react-step-content {
+            font-size: 11px;
+            color: #333;
+            line-height: 1.4;
+            word-break: break-word;
+        }
+        .react-final {
+            background: #e8f5e9;
+            border-left: 3px solid #4caf50;
+            padding: 8px;
+            border-radius: 6px;
+            margin-top: 8px;
+        }
+        .react-final-header {
+            font-weight: bold;
+            font-size: 12px;
+            color: #4caf50;
+        }
+        /* Markdown 渲染样式 */
+        .markdown-body code {
+            background: #f4f4f4;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+        }
+        .markdown-body pre {
+            background: #2d2d2d;
+            color: #f8f8f2;
+            padding: 12px;
+            border-radius: 8px;
+            overflow-x: auto;
+            margin: 8px 0;
+        }
+        .markdown-body pre code {
+            background: transparent;
+            color: inherit;
+            padding: 0;
+        }
+        .markdown-body ul, .markdown-body ol {
+            margin: 8px 0;
+            padding-left: 20px;
+        }
+        .markdown-body li {
+            margin: 4px 0;
+        }
+        .markdown-body strong {
+            font-weight: 600;
+        }
+        .markdown-body p {
+            margin: 8px 0;
+        }
     </style>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 </head>
 <body>
 <div id="app">
@@ -247,12 +509,89 @@
                     <button class="delete-btn" @click.stop="deleteSession(session.sessionId)">×</button>
                 </div>
             </div>
+            <div class="rag-section">
+                <h3>📄 知识库上传</h3>
+                <textarea
+                    v-model="docContent"
+                    placeholder="粘贴文档内容（支持 TXT/Markdown）..."
+                ></textarea>
+                <button
+                    @click="uploadDocument"
+                    :disabled="isUploading || !docContent.trim()"
+                >
+                    {{ isUploading ? '处理中...' : '上传文档' }}
+                </button>
+                <div v-if="ragStatus" class="rag-status">{{ ragStatus }}</div>
+            </div>
+            <div class="structured-section">
+                <h3>🎬 结构化输出</h3>
+                <input
+                    v-model="structuredQuery"
+                    placeholder="推荐3部科幻电影..."
+                    @keyup.enter="getStructuredMovies"
+                >
+                <button
+                    @click="getStructuredMovies"
+                    :disabled="isStructuredLoading || !structuredQuery.trim()"
+                >
+                    {{ isStructuredLoading ? '推荐中...' : '获取推荐' }}
+                </button>
+                <div v-if="structuredMovies.length > 0" class="structured-result">
+                    <div v-for="(movie, idx) in structuredMovies" :key="idx" class="movie-card">
+                        <div class="movie-title">{{ movie.title }} ({{ movie.year }})</div>
+                        <div class="movie-meta">导演: {{ movie.director }}</div>
+                        <div class="movie-reason">{{ movie.reason }}</div>
+                    </div>
+                </div>
+            </div>
+            <div class="react-section">
+                <h3>🔄 ReAct 推理</h3>
+                <input
+                    v-model="reactQuestion"
+                    placeholder="查北京和上海天气，哪个适合跑步？"
+                    @keyup.enter="executeReAct"
+                >
+                <button
+                    @click="executeReAct"
+                    :disabled="isReactLoading || !reactQuestion.trim()"
+                >
+                    {{ isReactLoading ? '推理中...' : '开始推理' }}
+                </button>
+                <div v-if="reactResult" class="react-result">
+                    <div v-if="reactResult.steps && reactResult.steps.length > 0">
+                        <div v-for="(step, idx) in reactResult.steps" :key="idx" class="react-step">
+                            <div class="react-step-header">Step {{ step.stepNumber }}</div>
+                            <div class="react-step-label">Thought</div>
+                            <div class="react-step-content">{{ step.thought || '(无)' }}</div>
+                            <div v-if="step.action" class="react-step-label">Action</div>
+                            <div v-if="step.action" class="react-step-content">
+                                {{ step.action }}({{ step.actionInput }})
+                            </div>
+                            <div v-if="step.observation" class="react-step-label">Observation</div>
+                            <div v-if="step.observation" class="react-step-content">{{ step.observation }}</div>
+                        </div>
+                    </div>
+                    <div v-if="reactResult.finalAnswer" class="react-final">
+                        <div class="react-final-header">Final Answer</div>
+                        <div class="react-step-content">{{ reactResult.finalAnswer }}</div>
+                    </div>
+                    <div v-if="!reactResult.success" class="react-step" style="border-left-color: #e74c3c;">
+                        <div class="react-step-header" style="color: #e74c3c;">推理失败</div>
+                        <div class="react-step-content">{{ reactResult.errorMessage }}</div>
+                    </div>
+                </div>
+            </div>
         </div>
 
         <div class="main">
             <div class="header">
                 <h1>AI Agent 对话</h1>
                 <div class="header-actions">
+                    <select class="role-select" v-model="role">
+                        <option value="default">通用助手</option>
+                        <option value="coder">代码专家</option>
+                        <option value="translator">翻译助手</option>
+                    </select>
                     <select class="provider-select" v-model="provider">
                         <option value="1">智谱 GLM-4-Flash</option>
                         <option value="2">千问 Qwen-Turbo</option>
@@ -260,7 +599,7 @@
                 </div>
             </div>
             <div class="session-info">
-                会话ID: {{ sessionId.substring(0, 8) }}... | 当前模型: {{ provider == '1' ? '智谱' : '千问' }}
+                会话ID: {{ sessionId.substring(0, 8) }}... | 模型: {{ provider == '1' ? '智谱' : '千问' }} | 角色: {{ roleName }}
             </div>
 
             <div class="messages" ref="messagesRef">
@@ -275,9 +614,23 @@
                     :class="['message', msg.role]"
                 >
                     <div class="avatar">{{ msg.role === 'user' ? '我' : 'AI' }}</div>
-                    <div class="bubble">
-                        <span v-html="formatText(msg.content)"></span>
-                        <span v-if="msg.streaming" class="cursor"></span>
+                    <div class="bubble-wrapper">
+                        <div class="bubble markdown-body">
+                            <span v-html="renderMarkdown(msg.content)"></span>
+                            <span v-if="msg.streaming" class="cursor"></span>
+                        </div>
+                        <div v-if="msg.role === 'ai' && !msg.streaming" class="feedback-btns">
+                            <button
+                                :class="['fb-btn', msg.feedback === 'up' ? 'active-up' : '']"
+                                @click="sendFeedback(msg, 'up')"
+                                title="有用"
+                            >👍</button>
+                            <button
+                                :class="['fb-btn', msg.feedback === 'down' ? 'active-down' : '']"
+                                @click="sendFeedback(msg, 'down')"
+                                title="无用/低质量"
+                            >👎</button>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -308,16 +661,35 @@
         data() {
             return {
                 provider: '1',
+                role: localStorage.getItem('agent_role') || 'default',
                 inputMessage: '',
                 messages: [],
                 isStreaming: false,
                 sessionId: '',
-                sessions: []
+                sessions: [],
+                docContent: '',
+                isUploading: false,
+                ragStatus: '',
+                structuredQuery: '',
+                isStructuredLoading: false,
+                structuredMovies: [],
+                reactQuestion: '',
+                isReactLoading: false,
+                reactResult: null
             };
         },
         computed: {
             sortedSessions() {
                 return [...this.sessions].sort((a, b) => b.timestamp - a.timestamp);
+            },
+            roleName() {
+                const map = { default: '通用助手', coder: '代码专家', translator: '翻译助手' };
+                return map[this.role] || this.role;
+            }
+        },
+        watch: {
+            role(newVal) {
+                localStorage.setItem('agent_role', newVal);
             }
         },
         mounted() {
@@ -414,14 +786,115 @@
                 if (isToday) return timeStr;
                 return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + timeStr;
             },
-            formatText(text) {
-                return text.replace(/\n/g, '<br>');
+            renderMarkdown(text) {
+                if (!text) return '';
+                // 使用 marked 解析 Markdown，支持代码块、列表、粗体等
+                return marked.parse(text);
+            },
+            async sendFeedback(msg, type) {
+                try {
+                    const res = await fetch('/agent/feedback', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            sessionId: this.sessionId,
+                            content: msg.content,
+                            type: type
+                        })
+                    });
+                    const data = await res.json();
+                    if (data.success) {
+                        msg.feedback = type;
+                        this.saveMessages();
+                    }
+                } catch (err) {
+                    console.error('feedback failed', err);
+                }
             },
             scrollToBottom() {
                 this.$nextTick(() => {
                     const el = this.$refs.messagesRef;
                     if (el) el.scrollTop = el.scrollHeight;
                 });
+            },
+            async uploadDocument() {
+                const content = this.docContent.trim();
+                if (!content || this.isUploading) return;
+                this.isUploading = true;
+                this.ragStatus = '';
+                try {
+                    const res = await fetch('/agent/rag/upload', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            name: '用户上传文档',
+                            content: content
+                        })
+                    });
+                    const data = await res.json();
+                    if (data.success) {
+                        this.ragStatus = '✅ 上传成功，切分 ' + data.chunks + ' 个 chunk';
+                        this.docContent = '';
+                    } else {
+                        this.ragStatus = '❌ ' + (data.error || '上传失败');
+                    }
+                } catch (err) {
+                    this.ragStatus = '❌ 网络错误，请重试';
+                    console.error('upload failed', err);
+                } finally {
+                    this.isUploading = false;
+                }
+            },
+            async getStructuredMovies() {
+                const query = this.structuredQuery.trim();
+                if (!query || this.isStructuredLoading) return;
+                this.isStructuredLoading = true;
+                this.structuredMovies = [];
+                try {
+                    const res = await fetch('/agent/structured/movies', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            query: query,
+                            provider: parseInt(this.provider)
+                        })
+                    });
+                    const data = await res.json();
+                    if (data.movies && data.movies.length > 0) {
+                        this.structuredMovies = data.movies;
+                    } else {
+                        alert('未获取到推荐结果，请重试');
+                    }
+                } catch (err) {
+                    console.error('structured output failed', err);
+                    alert('请求失败，请检查网络');
+                } finally {
+                    this.isStructuredLoading = false;
+                }
+            },
+            async executeReAct() {
+                const question = this.reactQuestion.trim();
+                if (!question || this.isReactLoading) return;
+                this.isReactLoading = true;
+                this.reactResult = null;
+                try {
+                    const res = await fetch('/agent/react', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            question: question,
+                            provider: parseInt(this.provider),
+                            role: this.role
+                        })
+                    });
+                    const data = await res.json();
+                    this.reactResult = data;
+                } catch (err) {
+                    console.error('ReAct failed', err);
+                    alert('推理请求失败，请检查网络');
+                } finally {
+                    this.isReactLoading = false;
+                }
             },
             async send() {
                 const message = this.inputMessage.trim();
@@ -439,7 +912,7 @@
 
                 try {
                     const response = await fetch(
-                        `/agent/chat/stream?message=${encodeURIComponent(message)}&provider=${this.provider}&sessionId=${encodeURIComponent(this.sessionId)}`
+                        `/agent/chat/stream?message=${encodeURIComponent(message)}&provider=${this.provider}&sessionId=${encodeURIComponent(this.sessionId)}&role=${this.role}`
                     );
 
                     const reader = response.body.getReader();

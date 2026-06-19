@@ -21,8 +21,26 @@ milvus:
 agent:
   memory:
     max-tokens: 8000
+    compress-threshold: 15
+    compress-batch: 5
+    default-provider: 1
+  prompt:
+    memory-template: "以下是与当前问题相关的历史记忆：\n{memories}"
+  roles:
+    default:
+      systemPrompt: "你是一个 helpful 的 AI 助手，回答简洁准确。"
+      tools: [getWeather, calculate]
+    coder:
+      systemPrompt: "你是一个资深程序员，擅长 Java 和 Spring 生态，回答时优先给出代码示例和最佳实践，并解释设计思路。"
+      tools: [calculate]
+    translator:
+      systemPrompt: "你是一个专业翻译助手，将用户输入的内容翻译成目标语言，只输出翻译结果，不加额外解释。"
+      tools: []
 
 spring:
+  threads:
+    virtual:
+      enabled: true
   data:
     redis:
       host: localhost

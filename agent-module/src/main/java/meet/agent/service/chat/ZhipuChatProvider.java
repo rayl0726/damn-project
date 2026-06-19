@@ -6,12 +6,18 @@ import org.springframework.ai.chat.messages.Message;
 import org.springframework.ai.openai.OpenAiChatModel;
 import org.springframework.ai.openai.OpenAiChatOptions;
 import org.springframework.ai.openai.api.OpenAiApi;
+import org.springframework.ai.tool.ToolCallback;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Flux;
 
 import java.util.List;
 
+/**
+ * 智谱 GLM-4 模型提供商。
+ * <p>
+ * 基于 Spring AI OpenAI 兼容接口接入，支持同步、流式及工具调用（Function Calling）。
+ */
 @Service
 public class ZhipuChatProvider implements ChatProvider {
 
@@ -76,11 +82,28 @@ public class ZhipuChatProvider implements ChatProvider {
         if (apiKey == null || apiKey.isEmpty() || chatClient == null) {
             return "错误：未配置 " + getProviderName() + " 的 api-key，请在 application.yml 中设置";
         }
-        return chatClient.prompt()
-                .messages(history)
-                .user(userMessage)
-                .call()
-                .content();
+        var prompt = chatClient.prompt().messages(history);
+        // userMessage 为空时（如 ReAct 循环中消息已通过 messages 列表完整传入），
+        // 不传 .user()，避免 Spring AI Assert.hasText 抛出 IllegalArgumentException
+        if (userMessage != null && !userMessage.isBlank()) {
+            prompt.user(userMessage);
+        }
+        return prompt.call().content();
+    }
+
+    @Override
+    public String chat(String userMessage, List<Message> history, List<ToolCallback> tools) {
+        if (apiKey == null || apiKey.isEmpty() || chatClient == null) {
+            return "错误：未配置 " + getProviderName() + " 的 api-key，请在 application.yml 中设置";
+        }
+        var prompt = chatClient.prompt().messages(history);
+        if (userMessage != null && !userMessage.isBlank()) {
+            prompt.user(userMessage);
+        }
+        if (tools != null && !tools.isEmpty()) {
+            prompt.toolCallbacks(tools.toArray(new ToolCallback[0]));
+        }
+        return prompt.call().content();
     }
 
     @Override
@@ -104,5 +127,19 @@ public class ZhipuChatProvider implements ChatProvider {
                 .user(userMessage)
                 .stream()
                 .content();
+    }
+
+    @Override
+    public Flux<String> stream(String userMessage, List<Message> history, List<ToolCallback> tools) {
+        if (apiKey == null || apiKey.isEmpty() || chatClient == null) {
+            return Flux.just("错误：未配置 " + getProviderName() + " 的 api-key，请在 application.yml 中设置");
+        }
+        var prompt = chatClient.prompt()
+                .messages(history)
+                .user(userMessage);
+        if (tools != null && !tools.isEmpty()) {
+            prompt.toolCallbacks(tools.toArray(new ToolCallback[0]));
+        }
+        return prompt.stream().content();
     }
 }
