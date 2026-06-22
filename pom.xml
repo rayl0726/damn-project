@@ -12,6 +12,7 @@
     <modules>
         <module>login-module</module>
         <module>agent-module</module>
+        <module>coupon-module</module>
     </modules>
 
     <properties>

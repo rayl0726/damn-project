@@ -1,0 +1,97 @@
+server:
+  port: 8083
+
+spring:
+  application:
+    name: coupon-service
+
+  datasource:
+    dynamic:
+      primary: mysql
+      strict: false
+      datasource:
+        mysql:
+          driver-class-name: com.mysql.cj.jdbc.Driver
+          url: jdbc:mysql://coupon-mysql:3307/coupon_db?useUnicode=true&characterEncoding=utf8&autoReconnect=true&serverTimezone=Asia/Shanghai&useSSL=false
+          username: coupon_user
+          password: coupon_pass_123
+        tidb:
+          driver-class-name: com.mysql.cj.jdbc.Driver
+          url: jdbc:mysql://coupon-tidb:4000/coupon_archive?useUnicode=true&characterEncoding=utf8&autoReconnect=true&serverTimezone=Asia/Shanghai&useSSL=false
+          username: root
+          password: ''
+        doris:
+          driver-class-name: com.mysql.cj.jdbc.Driver
+          url: jdbc:mysql://coupon-doris-fe:9030/coupon_olap?useUnicode=true&characterEncoding=utf8&autoReconnect=true&serverTimezone=Asia/Shanghai&useSSL=false
+          username: root
+          password: ''
+
+  # Redis / Redisson 配置 (Cluster 模式)
+  redis:
+    redisson:
+      config: |
+        clusterServersConfig:
+          nodeAddresses:
+            - "redis://coupon-redis-node1:6379"
+            - "redis://coupon-redis-node2:6379"
+            - "redis://coupon-redis-node3:6379"
+          scanInterval: 2000
+          connectTimeout: 10000
+          timeout: 3000
+          retryAttempts: 3
+          retryInterval: 1500
+
+  # RocketMQ
+  rocketmq:
+    name-server: coupon-rocketmq-nameserver:9876
+    producer:
+      group: coupon-producer-group
+      send-message-timeout: 3000
+      retry-times-when-send-failed: 2
+      retry-times-when-send-async-failed: 2
+      enable-msg-trace: true
+
+# MyBatis-Plus
+mybatis-plus:
+  configuration:
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+    map-underscore-to-camel-case: true
+  global-config:
+    db-config:
+      id-type: assign_id
+      logic-delete-field: deleted
+      logic-delete-value: 1
+      logic-not-delete-value: 0
+  mapper-locations: classpath*:mapper/**/*.xml
+
+# XXL-Job
+xxl:
+  job:
+    admin:
+      addresses: http://coupon-xxl-job-admin:8082/xxl-job-admin
+    executor:
+      appname: coupon-executor
+      ip: ''
+      port: 9999
+      logpath: /data/applogs/xxl-job/jobhandler
+      logretentiondays: 30
+    accessToken: default_token
+
+# Actuator / Prometheus
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: always
+  metrics:
+    tags:
+      application: ${spring.application.name}
+
+# 日志
+logging:
+  level:
+    meet.coupon.mapper: debug
+    org.apache.rocketmq: warn
