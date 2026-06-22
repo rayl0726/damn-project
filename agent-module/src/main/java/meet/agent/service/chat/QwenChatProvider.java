@@ -1,12 +1,14 @@
 package meet.agent.service.chat;
 
 import jakarta.annotation.PostConstruct;
+import meet.agent.monitor.MonitorMetrics;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.messages.Message;
 import org.springframework.ai.openai.OpenAiChatModel;
 import org.springframework.ai.openai.OpenAiChatOptions;
 import org.springframework.ai.openai.api.OpenAiApi;
 import org.springframework.ai.tool.ToolCallback;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Flux;
@@ -31,6 +33,9 @@ public class QwenChatProvider implements ChatProvider {
     private String model;
 
     private ChatClient chatClient;
+
+    @Autowired
+    private MonitorMetrics monitorMetrics;
 
     @PostConstruct
     public void init() {
@@ -71,10 +76,19 @@ public class QwenChatProvider implements ChatProvider {
         if (apiKey == null || apiKey.isEmpty()) {
             return "错误：未配置 " + getProviderName() + " 的 api-key，请在 application.yml 中设置";
         }
-        return chatClient.prompt()
-                .user(userMessage)
-                .call()
-                .content();
+        long t0 = System.currentTimeMillis();
+        boolean success = true;
+        try {
+            return chatClient.prompt()
+                    .user(userMessage)
+                    .call()
+                    .content();
+        } catch (Exception e) {
+            success = false;
+            throw e;
+        } finally {
+            monitorMetrics.recordLlmCall("qwen", "chat", System.currentTimeMillis() - t0, success);
+        }
     }
 
     @Override
@@ -82,11 +96,20 @@ public class QwenChatProvider implements ChatProvider {
         if (apiKey == null || apiKey.isEmpty() || chatClient == null) {
             return "错误：未配置 " + getProviderName() + " 的 api-key，请在 application.yml 中设置";
         }
-        var prompt = chatClient.prompt().messages(history);
-        if (userMessage != null && !userMessage.isBlank()) {
-            prompt.user(userMessage);
+        long t0 = System.currentTimeMillis();
+        boolean success = true;
+        try {
+            var prompt = chatClient.prompt().messages(history);
+            if (userMessage != null && !userMessage.isBlank()) {
+                prompt.user(userMessage);
+            }
+            return prompt.call().content();
+        } catch (Exception e) {
+            success = false;
+            throw e;
+        } finally {
+            monitorMetrics.recordLlmCall("qwen", "chat", System.currentTimeMillis() - t0, success);
         }
-        return prompt.call().content();
     }
 
     @Override
@@ -94,14 +117,23 @@ public class QwenChatProvider implements ChatProvider {
         if (apiKey == null || apiKey.isEmpty() || chatClient == null) {
             return "错误：未配置 " + getProviderName() + " 的 api-key，请在 application.yml 中设置";
         }
-        var prompt = chatClient.prompt().messages(history);
-        if (userMessage != null && !userMessage.isBlank()) {
-            prompt.user(userMessage);
+        long t0 = System.currentTimeMillis();
+        boolean success = true;
+        try {
+            var prompt = chatClient.prompt().messages(history);
+            if (userMessage != null && !userMessage.isBlank()) {
+                prompt.user(userMessage);
+            }
+            if (tools != null && !tools.isEmpty()) {
+                prompt.toolCallbacks(tools.toArray(new ToolCallback[0]));
+            }
+            return prompt.call().content();
+        } catch (Exception e) {
+            success = false;
+            throw e;
+        } finally {
+            monitorMetrics.recordLlmCall("qwen", "chat", System.currentTimeMillis() - t0, success);
         }
-        if (tools != null && !tools.isEmpty()) {
-            prompt.toolCallbacks(tools.toArray(new ToolCallback[0]));
-        }
-        return prompt.call().content();
     }
 
     @Override
@@ -109,10 +141,12 @@ public class QwenChatProvider implements ChatProvider {
         if (apiKey == null || apiKey.isEmpty() || chatClient == null) {
             return Flux.just("错误：未配置 " + getProviderName() + " 的 api-key，请在 application.yml 中设置");
         }
+        long t0 = System.currentTimeMillis();
         return chatClient.prompt()
                 .user(userMessage)
                 .stream()
-                .content();
+                .content()
+                .doFinally(s -> monitorMetrics.recordLlmCall("qwen", "stream", System.currentTimeMillis() - t0, s != reactor.core.publisher.SignalType.ON_ERROR));
     }
 
     @Override
@@ -120,11 +154,13 @@ public class QwenChatProvider implements ChatProvider {
         if (apiKey == null || apiKey.isEmpty() || chatClient == null) {
             return Flux.just("错误：未配置 " + getProviderName() + " 的 api-key，请在 application.yml 中设置");
         }
+        long t0 = System.currentTimeMillis();
         return chatClient.prompt()
                 .messages(history)
                 .user(userMessage)
                 .stream()
-                .content();
+                .content()
+                .doFinally(s -> monitorMetrics.recordLlmCall("qwen", "stream", System.currentTimeMillis() - t0, s != reactor.core.publisher.SignalType.ON_ERROR));
     }
 
     @Override
@@ -132,12 +168,14 @@ public class QwenChatProvider implements ChatProvider {
         if (apiKey == null || apiKey.isEmpty() || chatClient == null) {
             return Flux.just("错误：未配置 " + getProviderName() + " 的 api-key，请在 application.yml 中设置");
         }
+        long t0 = System.currentTimeMillis();
         var prompt = chatClient.prompt()
                 .messages(history)
                 .user(userMessage);
         if (tools != null && !tools.isEmpty()) {
             prompt.toolCallbacks(tools.toArray(new ToolCallback[0]));
         }
-        return prompt.stream().content();
+        return prompt.stream().content()
+                .doFinally(s -> monitorMetrics.recordLlmCall("qwen", "stream", System.currentTimeMillis() - t0, s != reactor.core.publisher.SignalType.ON_ERROR));
     }
 }

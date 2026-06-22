@@ -84,6 +84,7 @@ pipeline:
                   spec:
                     sourcePaths:
                       - login-module/target/*.jar
+                      - coupon-module/target/*.jar
 
     # 阶段 4: 部署（按需启用）
     # - stage:

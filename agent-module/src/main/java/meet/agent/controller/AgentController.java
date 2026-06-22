@@ -67,7 +67,9 @@ public class AgentController {
         }
 
         // Guardrails: 输入校验
+        long guardrailsInputStart = System.currentTimeMillis();
         InputValidator.ValidationResult validation = inputValidator.validate(message);
+        monitorMetrics.recordStage("guardrails_input", System.currentTimeMillis() - guardrailsInputStart, validation.isValid());
         if (!validation.isValid()) {
             Map<String, Object> response = new HashMap<>();
             response.put("sessionId", request.getOrDefault("sessionId", ""));
@@ -96,7 +98,9 @@ public class AgentController {
         }
 
         // Guardrails: 输出过滤
+        long guardrailsOutputStart = System.currentTimeMillis();
         reply = outputFilter.filter(reply);
+        monitorMetrics.recordStage("guardrails_output", System.currentTimeMillis() - guardrailsOutputStart, true);
         if (reply.contains("***")) {
             monitorMetrics.recordOutputFiltered();
         }
@@ -302,7 +306,9 @@ public class AgentController {
         }
 
         // Guardrails: 输入校验
+        long guardrailsInputStart = System.currentTimeMillis();
         InputValidator.ValidationResult validation = inputValidator.validate(question);
+        monitorMetrics.recordStage("guardrails_input", System.currentTimeMillis() - guardrailsInputStart, validation.isValid());
         if (!validation.isValid()) {
             recordMetrics("react", provider, start, false, true);
             Map<String, Object> response = new HashMap<>();
@@ -327,7 +333,9 @@ public class AgentController {
         }
 
         // Guardrails: 输出过滤
+        long guardrailsOutputStart = System.currentTimeMillis();
         String filteredAnswer = outputFilter.filter(result.getFinalAnswer());
+        monitorMetrics.recordStage("guardrails_output", System.currentTimeMillis() - guardrailsOutputStart, true);
         if (filteredAnswer.contains("***")) {
             monitorMetrics.recordOutputFiltered();
         }

@@ -1,5 +1,6 @@
 package meet.agent.planner;
 
+import meet.agent.monitor.MonitorMetrics;
 import meet.agent.service.chat.ChatProvider;
 import meet.agent.service.chat.ChatProviderFactory;
 import meet.agent.tool.ToolRegistry;
@@ -49,6 +50,9 @@ public class ReActPlanner {
     @Autowired
     private ToolRegistry toolRegistry;
 
+    @Autowired
+    private MonitorMetrics monitorMetrics;
+
     /**
      * 执行 ReAct 循环。
      *
@@ -58,6 +62,19 @@ public class ReActPlanner {
      * @return ReActResult，包含最终答案和完整推理步骤
      */
     public ReActResult execute(String question, int providerCode, List<String> toolNames) {
+        long reactStart = System.currentTimeMillis();
+        boolean reactSuccess = true;
+        try {
+            return doExecute(question, providerCode, toolNames);
+        } catch (Exception e) {
+            reactSuccess = false;
+            throw e;
+        } finally {
+            monitorMetrics.recordStage("react_planning", System.currentTimeMillis() - reactStart, reactSuccess);
+        }
+    }
+
+    private ReActResult doExecute(String question, int providerCode, List<String> toolNames) {
         ChatProvider provider = chatProviderFactory.getProvider(providerCode);
         List<ToolCallback> availableTools = toolRegistry.getToolsByNames(toolNames);
 

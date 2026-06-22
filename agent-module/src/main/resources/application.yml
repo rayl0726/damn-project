@@ -37,7 +37,23 @@ agent:
       systemPrompt: "你是一个专业翻译助手，将用户输入的内容翻译成目标语言，只输出翻译结果，不加额外解释。"
       tools: []
 
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,metrics
+  endpoint:
+    health:
+      show-details: always
+    prometheus:
+      enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name:agent-module}
+
 spring:
+  application:
+    name: agent-module
   threads:
     virtual:
       enabled: true
